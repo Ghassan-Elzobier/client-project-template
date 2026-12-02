@@ -90,6 +90,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: Check Claude can sign in
+        # A new repository has no token until scripts/github-setup.sh adds it.
+        if: steps.brief.outputs.needed == 'true'
+        env:
+          SIGNED_IN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          if [ "$SIGNED_IN" != "true" ]; then
+            echo "::error title=No review token::This repository has no CLAUDE_CODE_OAUTH_TOKEN secret. Add it with: bash scripts/github-setup.sh secrets"
+            exit 1
+          fi
       - name: Review
         id: claude
         # Skipped when this commit already has its review (the job was run again).
@@ -161,3 +171,4 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           NEEDED: ${{ needs.review.outputs.needed }}
           ANSWER: ${{ needs.review.outputs.answer }}
+          SIGNED_IN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}

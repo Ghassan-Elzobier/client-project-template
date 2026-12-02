@@ -31,6 +31,7 @@ import {
   commentable,
   incremental,
   missingNote,
+  NO_TOKEN,
   NOTE_MARKER,
   place,
   quiet,
@@ -190,6 +191,12 @@ function post() {
   if (env.NEEDED === "false") {
     leaveNote(all, null);
     return say(`Commit ${head.slice(0, 7)} already has its review.`);
+  }
+  // No token, no review: say that, rather than that the review gave no answer.
+  if (env.SIGNED_IN === "false") {
+    leaveNote(all, NO_TOKEN);
+    say(NO_TOKEN);
+    process.exit(1);
   }
   const read = readReview(env.ANSWER, head);
   if (!read.ok) {

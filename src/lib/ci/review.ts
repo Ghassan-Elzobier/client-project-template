@@ -233,6 +233,11 @@ export const NOTE_MARKER = "<!-- claude-review-missing -->";
  * say why where the owner is looking, not only in a log. It is worded so that it
  * can never pass for a review.
  */
+/** Why there is no review when the repository has no token to sign Claude in with. */
+export const NO_TOKEN =
+  "This repository has no `CLAUDE_CODE_OAUTH_TOKEN` secret, so Claude can't sign in to review. " +
+  "Add it with `bash scripts/github-setup.sh secrets` (the token comes from `claude setup-token`), then run the job again.";
+
 export function missingNote(problem: string): string {
   return `${NOTE_MARKER}\n**The Claude review check failed: this commit has no review.**\n\n${problem}`;
 }
