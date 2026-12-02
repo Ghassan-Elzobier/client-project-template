@@ -45,14 +45,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Keep the stack's ports out of the runner's outgoing range
+        # The local stack's ports (supabase/config.toml) sit inside the range Linux
+        # takes ports from for outgoing connections (32768-60999). When npm or a Docker
+        # pull had just used one, the stack could not bind it ("address already in use")
+        # for about a minute, so every retry failed too. Reserved, none is handed out.
+        run: |
+          ports=$(grep -E '^\s*(port|shadow_port)\s*=' supabase/config.toml | grep -oE '[0-9]+' | sort -u | paste -sd, -)
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports="$ports"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Start Supabase (migrations and seed)
-        # A port taken on the runner has made the first try fail; a second try on a
-        # clean slate has always worked.
+        # Retried on a clean slate, in case a port was taken before it was reserved.
         run: |
           for attempt in 1 2 3; do
             npm run db:start && exit 0
